@@ -1,16 +1,13 @@
 ---
 name: docker-vm-runner-agent
-description: Use docker-vm-runner as a Docker-started real VM sandbox for AI agent work, including guest-exec command execution, persistent or disposable VMs, GUI/noVNC installers, SSH access, port forwarding, Redfish, ISO boot, networking, storage, and cleanup.
+description: Run OS-level and installer workflows in real VMs with docker-vm-runner. Use when containers are insufficient for systemd, kernels, firmware, boot media, disk layouts, or GUI installers.
 license: MIT
 ---
 
-# docker-vm-runner Agent
+# docker-vm-runner
 
-Use this skill when work should happen inside a real VM started by
-`docker-vm-runner` instead of directly on the host or in an ordinary container.
-This is the right tool for OS-level behavior, systemd, package managers, kernel
-or firmware behavior, installer media, disk layout tests, GUI installers, and
-other workflows where container isolation is not enough.
+Run work in a `docker-vm-runner` guest when it depends on a full operating
+system rather than ordinary container behavior.
 
 ## Requirements
 
@@ -18,10 +15,10 @@ Assume Docker or a compatible Docker CLI/runtime is available unless the user
 says otherwise. Do not install Docker or change the host container runtime unless
 explicitly asked.
 
-The host must be able to run the `ghcr.io/munenick/docker-vm-runner:latest`
-container. `/dev/kvm` is recommended for performance but optional unless the
-workflow sets `REQUIRE_KVM=1`. Advanced workflows may also require Docker device
-access, capabilities, host networking, bind mounts, or published ports.
+The host must be able to run `ghcr.io/munenick/docker-vm-runner:latest`.
+`/dev/kvm` is recommended but optional unless the workflow requires hardware
+acceleration. Advanced device, network, and storage workflows may require
+additional Docker permissions or mounts.
 
 ## Default approach
 
@@ -47,45 +44,20 @@ If `/dev/kvm` is unavailable, remove `--device /dev/kvm`. If the task requires
 hardware acceleration, set `-e REQUIRE_KVM=1` and fail early when KVM is not
 available.
 
-Use `--show-config`, `--show-xml`, or `--dry-run` before starting a complex VM:
-
-```bash
-docker run --rm \
-  -e DISTRO=ubuntu-24.04-cloud-amd64 \
-  -e CPUS=4 \
-  -e MEMORY=8192 \
-  ghcr.io/munenick/docker-vm-runner:latest --dry-run
-```
-
-## Workflow selection
-
-- Need to run shell commands in a real OS without SSH: use `guest-exec`.
-- Need one-off agent work: use an ephemeral background VM with `--rm -dit`.
-- Need repeatable agent work or state retention: use `-dit`, `--name`,
-  `GUEST_NAME`, and `/data` when the user asks for persistence.
-- Need a GUI installer or desktop: use `GRAPHICS=novnc` and publish `6080`.
-- Need network service testing: use `PORT_FWD` plus matching Docker `-p`.
-- Need direct login: publish `SSH_PORT` and use the default `user` account,
-  `GUEST_PASSWORD`, or `SSH_PUBKEY`.
-- Need BMC-like control: use Redfish with a non-default `REDFISH_PASSWORD`.
-- Need installer media, rescue media, blank disk, or iPXE: choose the boot
-  workflow before starting the VM.
-- Need host files, extra disks, or block devices: choose the storage workflow
-  and expose the required host path or device to the container.
-
-## References
+## Choose the workflow
 
 Load only the needed reference file:
 
-- `references/workflows.md`: task-oriented Docker command templates.
-- `references/guest-exec.md`: command execution rules and examples.
-- `references/access-gui.md`: serial console, SSH, VNC, noVNC, and Redfish.
+- `references/guest-exec.md`: run shell commands in a guest without SSH.
+- `references/workflows.md`: start common disposable, persistent, GUI, SSH,
+  service, installer, bridge, or Redfish VMs.
+- `references/access-gui.md`: connect through serial, SSH, VNC, noVNC, or
+  Redfish and expose guest ports.
 - `references/boot-network-storage.md`: boot sources, ISO install, iPXE,
-  networking, filesystem sharing, disks, and block devices.
-- `references/options.md`: public flags and environment variables used by
-  supported workflows.
-- `references/operations.md`: readiness checks, logs, stop behavior, and
-  cleanup.
+  container/bridge/direct networking, filesystem sharing, disks, and devices.
+- `references/operations.md`: preview complex configurations, check readiness,
+  retain state, inspect logs, stop, or clean up VMs.
+- `references/options.md`: look up supported flags and environment variables.
 
 ## Rules
 
